@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dashboard - Celula 18 HR16 BSE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#070B10;color:#E5E7EB;font-family:'Segoe UI',Arial,sans-serif;min-height:100vh}
+  .header{background:#1D4ED8;padding:12px 24px;display:flex;justify-content:space-between;align-items:center}
+  .header-logo{background:#fff;color:#1D4ED8;font-weight:700;font-size:13px;padding:3px 10px;border-radius:5px;letter-spacing:1px}
+  .header-title{color:#fff;font-size:18px;font-weight:700;letter-spacing:2px}
+  .header-sub{color:#93C5FD;font-size:10px}
+  .header-right{display:flex;gap:12px;align-items:center}
+  .subbar{background:#0A0F1A;border-bottom:1px solid #1E2A3A;padding:10px 24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .btn{background:transparent;border:1.5px solid currentColor;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.15s}
+  .btn-blue{color:#3B82F6} .btn-blue.active,.btn-blue:hover{background:#3B82F622}
+  .btn-green{color:#10B981} .btn-green:hover{background:#10B98122}
+  .btn-red{color:#EF4444} .btn-red:hover{background:#EF444422}
+  .btn-yellow{color:#F59E0B} .btn-yellow:hover{background:#F59E0B22}
+  .periodo-btn{color:#6B7280;border-color:#1E2A3A} .periodo-btn.active{color:#3B82F6;border-color:#3B82F6;background:#3B82F611}
+  .container{padding:20px 24px;max-width:1400px;margin:0 auto}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+  .grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:20px}
+  .card{background:#0F1621;border:1px solid #1E2A3A;border-radius:12px;padding:18px}
+  .card-accent-green{border-left:3px solid #10B981}
+  .card-accent-red{border-left:3px solid #EF4444}
+  .card-accent-yellow{border-left:3px solid #F59E0B}
+  .card-accent-blue{border-left:3px solid #3B82F6}
+  .card-accent-purple{border-left:3px solid #8B5CF6}
+  .kpi-label{font-size:9px;color:#6B7280;letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+  .kpi-val{font-size:36px;font-weight:800;line-height:1}
+  .kpi-sub{font-size:11px;color:#6B7280;margin-top:6px}
+  .section-title{font-size:9px;color:#6B7280;letter-spacing:2px;text-transform:uppercase;margin-bottom:14px}
+  .bar-row{display:flex;align-items:center;padding:7px 0;border-bottom:1px solid #1E2A3A;gap:10px}
+  .bar-label{font-size:12px;flex:1;color:#E5E7EB}
+  .bar-val{font-size:12px;font-weight:700;min-width:60px;text-align:right}
+  .bar-track{flex:2;background:#1F2937;border-radius:4px;height:7px}
+  .bar-fill{height:100%;border-radius:4px;transition:width 0.7s ease}
+  .pill{display:inline-flex;align-items:center;background:rgba(16,185,129,0.15);color:#10B981;border:1px solid rgba(16,185,129,0.3);border-radius:99px;padding:2px 10px;font-size:11px;font-weight:700;margin:2px}
+  .pill-red{background:rgba(239,68,68,0.15);color:#EF4444;border-color:rgba(239,68,68,0.3)}
+  .pill-yellow{background:rgba(245,158,11,0.15);color:#F59E0B;border-color:rgba(245,158,11,0.3)}
+  .pill-blue{background:rgba(59,130,246,0.15);color:#3B82F6;border-color:rgba(59,130,246,0.3)}
+  .pill-purple{background:rgba(139,92,246,0.15);color:#8B5CF6;border-color:rgba(139,92,246,0.3)}
+  .hist-table{width:100%;border-collapse:collapse;font-size:12px}
+  .hist-table th{color:#6B7280;font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:8px 10px;border-bottom:1px solid #1E2A3A;text-align:left}
+  .hist-table td{padding:10px;border-bottom:1px solid #1E2A3A;color:#E5E7EB}
+  .hist-table tr:hover td{background:rgba(255,255,255,0.02)}
+  .oee-ring{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column}
+  .loading{display:flex;align-items:center;justify-content:center;padding:40px;color:#6B7280;font-size:14px}
+  .spinner{width:24px;height:24px;border:3px solid #1E2A3A;border-top-color:#3B82F6;border-radius:50%;animation:spin 0.8s linear infinite;margin-right:12px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .drill-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;align-items:flex-end;justify-content:center}
+  .drill-modal.open{display:flex}
+  .drill-content{background:#0D1117;border:1px solid #1E2A3A;border-radius:16px 16px 0 0;width:100%;max-width:700px;max-height:85vh;overflow-y:auto;padding:24px}
+  .drill-title{font-size:15px;font-weight:700;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+  .drill-close{background:none;border:none;color:#6B7280;font-size:24px;cursor:pointer}
+  .clickable{cursor:pointer;transition:opacity 0.15s} .clickable:hover{opacity:0.8}
+  .status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+  .tag{font-size:10px;background:#1E2A3A;color:#9CA3AF;border-radius:4px;padding:2px 8px}
+  canvas{max-height:220px}
+  @media(max-width:900px){.grid-4{grid-template-columns:1fr 1fr}.grid-3{grid-template-columns:1fr 1fr}.grid-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center;gap:14px">
+    <div class="header-logo">VETORE</div>
+    <div>
+      <div class="header-title">CELULA 18 &mdash; HR16 BSE</div>
+      <div class="header-sub">FR.06.06.002 &bull; Dashboard BI &bull; Tempo Real</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="status-conn" style="font-size:11px;color:#6B7280">Conectando...</div>
+    <div style="font-size:13px;font-weight:700;color:#fff" id="clock"></div>
+  </div>
+</div>
+
+<div class="subbar">
+  <span style="color:#6B7280;font-size:11px">PERIODO:</span>
+  <button class="btn periodo-btn active" data-periodo="dia" onclick="setPeriodo('dia')">Hoje</button>
+  <button class="btn periodo-btn" data-periodo="semana" onclick="setPeriodo('semana')">7 dias</button>
+  <button class="btn periodo-btn" data-periodo="mes" onclick="setPeriodo('mes')">Mes</button>
+  <div style="width:1px;height:20px;background:#1E2A3A;margin:0 4px"></div>
+  <span style="color:#6B7280;font-size:11px">DRILL-DOWN:</span>
+  <button class="btn btn-red" onclick="abrirDrill('nok')">NOK</button>
+  <button class="btn btn-yellow" onclick="abrirDrill('seg')">Segregadas</button>
+  <button class="btn btn-blue" onclick="abrirDrill('paradas')">Paradas</button>
+  <div style="flex:1"></div>
+  <button class="btn btn-green" onclick="carregarDados()">Atualizar</button>
+  <span id="ultima-atualizacao" style="color:#4B5563;font-size:10px"></span>
+</div>
+
+<div class="container">
+  <div id="loading" class="loading"><div class="spinner"></div>Carregando dados do Google Sheets...</div>
+  <div id="conteudo" style="display:none">
+
+    <!-- KPIs principais -->
+    <div class="grid-4">
+      <div class="card card-accent-green clickable" onclick="abrirDrill('nok')">
+        <div class="kpi-label">Pecas OK</div>
+        <div class="kpi-val" style="color:#10B981" id="kpi-ok">0</div>
+        <div class="kpi-sub" id="kpi-ok-sub">meta -- | efic --%</div>
+      </div>
+      <div class="card card-accent-red clickable" onclick="abrirDrill('nok')">
+        <div class="kpi-label">Total NOK</div>
+        <div class="kpi-val" style="color:#EF4444" id="kpi-nok">0</div>
+        <div class="kpi-sub" id="kpi-nok-sub">clique para pareto</div>
+      </div>
+      <div class="card card-accent-yellow clickable" onclick="abrirDrill('seg')">
+        <div class="kpi-label">Segregadas</div>
+        <div class="kpi-val" style="color:#F59E0B" id="kpi-seg">0</div>
+        <div class="kpi-sub">clique para pareto</div>
+      </div>
+      <div class="card card-accent-purple clickable" onclick="abrirDrill('paradas')">
+        <div class="kpi-label">Paradas (min)</div>
+        <div class="kpi-val" style="color:#8B5CF6" id="kpi-parada">0</div>
+        <div class="kpi-sub">clique para pareto</div>
+      </div>
+    </div>
+
+    <!-- OEE + NOK tipos -->
+    <div class="grid-3">
+      <div class="card card-accent-purple">
+        <div class="section-title">OEE do Periodo</div>
+        <div style="text-align:center;margin-bottom:16px">
+          <div style="font-size:52px;font-weight:800" id="oee-val">0%</div>
+          <div style="font-size:12px;color:#6B7280" id="oee-class">--</div>
+        </div>
+        <div id="oee-bars"></div>
+      </div>
+      <div class="card card-accent-red clickable" onclick="abrirDrill('nok')">
+        <div class="section-title">NOK por Tipo &mdash; Pareto</div>
+        <div id="nok-bars"></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Producao por Dia</div>
+        <canvas id="chart-dias"></canvas>
+      </div>
+    </div>
+
+    <!-- Segregadas + Paradas -->
+    <div class="grid-2">
+      <div class="card clickable" onclick="abrirDrill('seg')">
+        <div class="section-title">Segregadas por Codigo &mdash; Pareto</div>
+        <div id="seg-bars"></div>
+        <div style="margin-top:10px;font-size:10px;color:#4B5563">Clique para ver detalhes</div>
+      </div>
+      <div class="card clickable" onclick="abrirDrill('paradas')">
+        <div class="section-title">Paradas por Motivo &mdash; Pareto</div>
+        <div id="parada-bars"></div>
+        <div style="margin-top:10px;font-size:10px;color:#4B5563">Clique para ver detalhes</div>
+      </div>
+    </div>
+
+    <!-- Historico -->
+    <div class="card">
+      <div class="section-title">Historico por Turno</div>
+      <div style="overflow-x:auto">
+        <table class="hist-table">
+          <thead>
+            <tr>
+              <th>DATA</th><th>TURNO</th><th>OK</th><th>NOK</th><th>SEG</th>
+              <th>PRODUZIDO</th><th>PARADAS(min)</th><th>OEE</th><th>STATUS</th>
+            </tr>
+          </thead>
+          <tbody id="hist-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Drill Modal -->
+<div class="drill-modal" id="drill-modal" onclick="fecharDrill(event)">
+  <div class="drill-content" onclick="e=>e.stopPropagation()">
+    <div class="drill-title">
+      <span id="drill-titulo">Detalhes</span>
+      <button class="drill-close" onclick="fecharDrill()">x</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <button class="btn periodo-btn active" data-dp="dia"    onclick="setDrillPeriodo('dia')">Hoje</button>
+      <button class="btn periodo-btn"        data-dp="semana" onclick="setDrillPeriodo('semana')">7 dias</button>
+      <button class="btn periodo-btn"        data-dp="mes"    onclick="setDrillPeriodo('mes')">Mes</button>
+    </div>
+    <div id="drill-body"></div>
+  </div>
+</div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyLhY6w34zdHvKHZxP-AE5rSND93vQt17Mc0qomMX1xpoGeq3iId7TxzGFSh4OqeDLc6g/exec";
+
+let periodoAtual  = "dia";
+let drillPeriodo  = "semana";
+let drillTipo     = "nok";
+let dadosGlobais  = null;
+let chartDias     = null;
+
+// Relógio
+setInterval(()=>{
+  const d=new Date();
+  document.getElementById("clock").textContent=
+    d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"})+" "+
+    d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+},1000);
+
+function setPeriodo(p){
+  periodoAtual=p;
+  document.querySelectorAll(".periodo-btn").forEach(b=>{
+    b.classList.toggle("active", b.dataset.periodo===p);
+  });
+  carregarDados();
+}
+
+function setDrillPeriodo(p){
+  drillPeriodo=p;
+  document.querySelectorAll("[data-dp]").forEach(b=>{
+    b.classList.toggle("active", b.dataset.dp===p);
+  });
+  carregarDrill(drillTipo);
+}
+
+async function carregarDados(){
+  document.getElementById("loading").style.display="flex";
+  document.getElementById("conteudo").style.display="none";
+  try{
+    const [dashRes, histRes] = await Promise.all([
+      fetch(SCRIPT_URL+"?acao=dashboard&periodo="+periodoAtual).then(r=>r.json()),
+      fetch(SCRIPT_URL+"?acao=historico&dias=30").then(r=>r.json()),
+    ]);
+    if(dashRes.ok){
+      dadosGlobais=dashRes.dados;
+      renderDashboard(dashRes.dados);
+    }
+    if(histRes.ok){
+      renderHistorico(histRes.dias);
+    }
+    document.getElementById("status-conn").textContent="Conectado";
+    document.getElementById("status-conn").style.color="#10B981";
+    document.getElementById("ultima-atualizacao").textContent=
+      "Atualizado: "+new Date().toLocaleTimeString("pt-BR");
+  } catch(e){
+    document.getElementById("status-conn").textContent="Sem conexao";
+    document.getElementById("status-conn").style.color="#EF4444";
+    renderDadosMock();
+  }
+  document.getElementById("loading").style.display="none";
+  document.getElementById("conteudo").style.display="block";
+}
+
+function renderDashboard(d){
+  const metaP=60*Math.max(1,d.por_dia?.length||1)*8;
+  const efic=metaP>0?Math.min(100,Math.round(d.ok/metaP*100)):0;
+  setText("kpi-ok", d.ok||0);
+  setText("kpi-ok-sub","meta "+metaP+" | efic "+efic+"%");
+  setText("kpi-nok", d.nok||0);
+  setText("kpi-nok-sub","U10:"+(d.nok_tipos?.u10_cola+d.nok_tipos?.u10_nipple+d.nok_tipos?.u10_data||0)+" U20:"+(d.nok_tipos?.u20_k2+d.nok_tipos?.u20_grade||0));
+  setText("kpi-seg", d.seg||0);
+  setText("kpi-parada", d.parada_min||0);
+
+  const oeeVal=parseFloat(d.oee_medio)||0;
+  const oeeEl=document.getElementById("oee-val");
+  oeeEl.textContent=oeeVal.toFixed(1)+"%";
+  oeeEl.style.color=oeeVal>=85?"#10B981":oeeVal>=65?"#F59E0B":"#EF4444";
+  setText("oee-class", oeeVal>=85?"Excelente":oeeVal>=65?"Atencao":"Critico");
+
+  const total=d.ok+(d.nok||0);
+  const disp=total>0?Math.min(100,((480-(d.parada_min||0))/480)*100):0;
+  const perf=metaP>0?Math.min(100,(d.ok/metaP)*100):0;
+  const qual=total>0?Math.min(100,(d.ok/total)*100):100;
+  renderOEEBars([
+    {l:"Disponib.",v:disp.toFixed(1),c:"#3B82F6"},
+    {l:"Perf.",v:perf.toFixed(1),c:"#8B5CF6"},
+    {l:"Qual.",v:qual.toFixed(1),c:"#10B981"},
+  ]);
+
+  renderBarsNOK(d.nok_tipos||{});
+  renderBarsSeg((d.seg_codigos||[]).slice(0,6));
+  renderBarsPar((d.paradas||[]).slice(0,6));
+  renderChartDias(d.por_dia||[]);
+}
+
+function renderOEEBars(items){
+  document.getElementById("oee-bars").innerHTML=items.map(x=>`
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:12px;font-weight:700">${x.l}</span>
+        <span style="font-size:14px;font-weight:800;color:${x.c}">${x.v}%</span>
+      </div>
+      <div style="background:#1F2937;border-radius:4px;height:8px">
+        <div style="width:${x.v}%;height:100%;background:${x.c};border-radius:4px;transition:width 0.8s"></div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderBarsNOK(tipos){
+  const items=[
+    {l:"U10 Cola",    v:tipos.u10_cola||0,    c:"#3B82F6"},
+    {l:"U10 Nipple",  v:tipos.u10_nipple||0,  c:"#3B82F6"},
+    {l:"U10 Data",    v:tipos.u10_data||0,    c:"#60A5FA"},
+    {l:"U20 K2",      v:tipos.u20_k2||0,      c:"#8B5CF6"},
+    {l:"U20 Grade",   v:tipos.u20_grade||0,   c:"#A78BFA"},
+  ];
+  const max=Math.max(1,...items.map(x=>x.v));
+  document.getElementById("nok-bars").innerHTML=items.map(x=>`
+    <div class="bar-row">
+      <div class="bar-label">${x.l}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,(x.v/max)*100)}%;background:${x.c}"></div></div>
+      <div class="bar-val" style="color:${x.c}">${x.v} <span style="font-size:9px;opacity:0.6">(${Math.round((x.v/(max||1))*100)}%)</span></div>
+    </div>
+  `).join("");
+}
+
+function renderBarsSeg(segs){
+  if(!segs||!segs.length){ document.getElementById("seg-bars").innerHTML="<div style='color:#4B5563;font-size:12px;padding:8px'>Nenhuma segregada registrada.</div>"; return; }
+  const max=Math.max(1,...segs.map(x=>x.qty));
+  document.getElementById("seg-bars").innerHTML=segs.map(x=>`
+    <div class="bar-row">
+      <div class="bar-label"><b style="color:#F59E0B">${x.cod}</b> &mdash; ${x.desc}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,(x.qty/max)*100)}%;background:#F59E0B"></div></div>
+      <div class="bar-val" style="color:#F59E0B">${x.qty}</div>
+    </div>
+  `).join("");
+}
+
+function renderBarsPar(paradas){
+  if(!paradas||!paradas.length){ document.getElementById("parada-bars").innerHTML="<div style='color:#4B5563;font-size:12px;padding:8px'>Nenhuma parada registrada.</div>"; return; }
+  const max=Math.max(1,...paradas.map(x=>x.min));
+  document.getElementById("parada-bars").innerHTML=paradas.map(x=>`
+    <div class="bar-row">
+      <div class="bar-label">${x.motivo}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,(x.min/max)*100)}%;background:#F59E0B"></div></div>
+      <div class="bar-val" style="color:#F59E0B">${x.min}min</div>
+    </div>
+  `).join("");
+}
+
+function renderChartDias(dias){
+  const ctx=document.getElementById("chart-dias").getContext("2d");
+  if(chartDias) chartDias.destroy();
+  if(!dias||!dias.length) return;
+  chartDias=new Chart(ctx,{
+    type:"bar",
+    data:{
+      labels:dias.map(d=>d.data.slice(5)),
+      datasets:[
+        {label:"OK",data:dias.map(d=>d.ok),backgroundColor:"#10B98166",borderColor:"#10B981",borderWidth:1.5},
+        {label:"NOK",data:dias.map(d=>d.nok),backgroundColor:"#EF444466",borderColor:"#EF4444",borderWidth:1.5},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:true,
+      plugins:{legend:{labels:{color:"#9CA3AF",font:{size:10}}}},
+      scales:{
+        x:{ticks:{color:"#6B7280",font:{size:10}},grid:{color:"#1E2A3A"}},
+        y:{ticks:{color:"#6B7280",font:{size:10}},grid:{color:"#1E2A3A"},beginAtZero:true},
+      }
+    }
+  });
+}
+
+function renderHistorico(dias){
+  if(!dias||!dias.length){
+    document.getElementById("hist-tbody").innerHTML="<tr><td colspan='9' style='color:#4B5563;padding:20px'>Nenhum dado encontrado.</td></tr>";
+    return;
+  }
+  const sorted=[...dias].sort((a,b)=>b.data>a.data?1:-1);
+  document.getElementById("hist-tbody").innerHTML=sorted.map(d=>{
+    const oeeV=parseFloat(d.oee)||0;
+    const corOee=oeeV>=85?"#10B981":oeeV>=65?"#F59E0B":"#EF4444";
+    const dataExib=d.data?d.data.split("-").reverse().join("/"):"--";
+    return `<tr>
+      <td>${dataExib}</td>
+      <td>${d.turno||"--"}</td>
+      <td style="color:#10B981;font-weight:700">${d.ok||0}</td>
+      <td style="color:#EF4444;font-weight:700">${d.nok||0}</td>
+      <td style="color:#F59E0B">${d.seg||0}</td>
+      <td>${d.total||0}</td>
+      <td style="color:#8B5CF6">${d.parada_min||0}</td>
+      <td style="color:${corOee};font-weight:700">${oeeV.toFixed(1)}%</td>
+      <td>${d.encerrado?"<span class='pill'>Encerrado</span>":"<span class='pill pill-yellow'>Em aberto</span>"}</td>
+    </tr>`;
+  }).join("");
+}
+
+// DRILL DOWN
+async function abrirDrill(tipo){
+  drillTipo=tipo;
+  const titulos={nok:"NOK por Tipo - Pareto Detalhado",seg:"Segregadas por Codigo - Pareto",paradas:"Paradas por Motivo - Pareto"};
+  document.getElementById("drill-titulo").textContent=titulos[tipo]||tipo;
+  document.getElementById("drill-modal").classList.add("open");
+  carregarDrill(tipo);
+}
+
+async function carregarDrill(tipo){
+  document.getElementById("drill-body").innerHTML="<div class='loading'><div class='spinner'></div>Carregando...</div>";
+  try{
+    const res=await fetch(SCRIPT_URL+"?acao=pareto&tipo="+tipo+"&periodo="+drillPeriodo).then(r=>r.json());
+    if(res.ok) renderDrill(tipo, res.pareto||[]);
+    else renderDrillVazio();
+  } catch(e){
+    renderDrillVazio();
+  }
+}
+
+function renderDrill(tipo, pareto){
+  if(!pareto||!pareto.length){
+    document.getElementById("drill-body").innerHTML="<div style='color:#4B5563;padding:20px;text-align:center'>Nenhum dado no periodo selecionado.</div>";
+    return;
+  }
+  const cor=tipo==="nok"?"#EF4444":tipo==="seg"?"#F59E0B":"#3B82F6";
+  const totalVal=pareto.reduce((s,x)=>s+(x.valor||x.qty||0),0);
+
+  let html="";
+  // Chart donut + barras
+  html+=`<div style="margin-bottom:20px">`;
+  pareto.forEach((x,i)=>{
+    const val=x.valor||x.qty||0;
+    const pct=totalVal>0?Math.round((val/totalVal)*100):0;
+    const label=x.label||(x.cod+" - "+x.desc);
+    html+=`
+      <div class="bar-row">
+        <div class="bar-label">${label}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,pct)}%;background:${cor}"></div></div>
+        <div class="bar-val" style="color:${cor}">${val} <span style="font-size:9px;opacity:0.6">(${pct}%)</span></div>
+      </div>`;
+  });
+  html+=`</div>`;
+  html+=`<div style="font-size:11px;color:#6B7280;text-align:right">Total: ${totalVal} ${tipo==="paradas"?"min":"pecas"}</div>`;
+  document.getElementById("drill-body").innerHTML=html;
+}
+
+function renderDrillVazio(){
+  document.getElementById("drill-body").innerHTML="<div style='color:#4B5563;padding:20px;text-align:center'>Nenhum dado encontrado. Verifique a conexao.</div>";
+}
+
+function fecharDrill(e){
+  if(!e||e.target===document.getElementById("drill-modal")){
+    document.getElementById("drill-modal").classList.remove("open");
+  }
+}
+
+// DADOS MOCK para quando offline
+function renderDadosMock(){
+  const mock={
+    ok:420, nok:18, seg:7, parada_min:45, oee_medio:"78.5",
+    nok_tipos:{u10_cola:5,u10_nipple:4,u10_data:2,u20_k2:6,u20_grade:1},
+    seg_codigos:[{cod:"K2",desc:"Estanqueidade",qty:3},{cod:"H8",desc:"Falha na face",qty:2},{cod:"B1",desc:"Porosidade",qty:2}],
+    paradas:[{motivo:"Manutencao",min:20},{motivo:"Falta Material",min:15},{motivo:"Setup",min:10}],
+    por_dia:[{data:"2025-01-01",ok:210,nok:9},{data:"2025-01-02",ok:210,nok:9}],
+  };
+  renderDashboard(mock);
+  document.getElementById("hist-tbody").innerHTML="<tr><td colspan='9' style='color:#4B5563;padding:20px'>Sem conexao - dados de exemplo exibidos.</td></tr>";
+  document.getElementById("status-conn").textContent="Offline - dados de exemplo";
+  document.getElementById("status-conn").style.color="#F59E0B";
+}
+
+function setText(id,val){ const el=document.getElementById(id); if(el) el.textContent=val; }
+
+// Inicia
+carregarDados();
+setInterval(carregarDados, 5*60*1000); // Atualiza a cada 5 min
+</script>
+</body>
+</html>
